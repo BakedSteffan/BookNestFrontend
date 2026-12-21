@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { getProfile, updateProfile } from "../services/authService";
 
+function getInitials(name) {
+    if (!name) return "U";
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function Profile() {
     const [profile, setProfile] = useState({
         username: "",
@@ -17,7 +24,6 @@ function Profile() {
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [isEditing, setIsEditing] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
@@ -29,11 +35,18 @@ function Profile() {
                 const data = await getProfile();
                 if (!isMounted) return;
 
-                setProfile(data);
-                setForm({
+                const loaded = {
                     username: data.username || "",
                     email: data.email || "",
-                    contactNumber: data.contactNumber || ""
+                    contactNumber: data.contactNumber || "",
+                    role: data.role || "Member"
+                };
+
+                setProfile(loaded);
+                setForm({
+                    username: loaded.username,
+                    email: loaded.email,
+                    contactNumber: loaded.contactNumber
                 });
             } catch (err) {
                 if (!isMounted) return;
@@ -53,36 +66,34 @@ function Profile() {
         };
     }, []);
 
+    const hasChanges =
+        form.username.trim() !== (profile.username || "").trim() ||
+        form.email.trim() !== (profile.email || "").trim() ||
+        form.contactNumber.trim() !== (profile.contactNumber || "").trim();
+
     const handleChange = (e) => {
+        setSuccess("");
+        setError("");
         setForm({
             ...form,
             [e.target.name]: e.target.value
         });
     };
 
-    const handleEditClick = () => {
+    const handleReset = () => {
+        setError("");
         setSuccess("");
-        setError("");
         setForm({
             username: profile.username || "",
             email: profile.email || "",
             contactNumber: profile.contactNumber || ""
         });
-        setIsEditing(true);
-    };
-
-    const handleCancel = () => {
-        setError("");
-        setForm({
-            username: profile.username || "",
-            email: profile.email || "",
-            contactNumber: profile.contactNumber || ""
-        });
-        setIsEditing(false);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!hasChanges) return;
+
         try {
             setSaving(true);
             setError("");
@@ -90,18 +101,24 @@ function Profile() {
 
             const data = await updateProfile(form);
 
-            setProfile({
-                username: data.username,
-                email: data.email,
+            const updated = {
+                username: data.username || "",
+                email: data.email || "",
                 contactNumber: data.contactNumber || "",
-                role: data.role
+                role: data.role || profile.role
+            };
+
+            setProfile(updated);
+            setForm({
+                username: updated.username,
+                email: updated.email,
+                contactNumber: updated.contactNumber
             });
 
-            localStorage.setItem("username", data.username);
+            localStorage.setItem("username", updated.username);
             window.dispatchEvent(new Event("profileUpdated"));
 
             setSuccess(data.message || "Profile updated successfully.");
-            setIsEditing(false);
         } catch (err) {
             console.error(err);
             setError(err.response?.data?.message || "Failed to update profile.");
@@ -121,103 +138,138 @@ function Profile() {
         );
     }
 
+    const todayLabel = new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+    });
+
     return (
         <div className="row justify-content-center">
             <div className="col-lg-7 col-md-9">
-                <div className="card shadow-sm border-0 rounded-4">
-                    <div className="card-body p-4 p-md-5">
 
-                        <div className="d-flex justify-content-between align-items-center mb-4">
-                            <div className="d-flex align-items-center gap-3">
-                                <i
-                                    className="bi bi-person-circle"
-                                    style={{ fontSize: "2.8rem", color: "#5C3D2E" }}
-                                ></i>
-                                <div>
-                                    <h2 className="fw-bold mb-0" style={{ color: "#5C3D2E" }}>
-                                        My Profile
-                                    </h2>
-                                    <span className="badge bg-secondary mt-1">
-                                        {profile.role || "Member"}
-                                    </span>
+                {/* Page Heading */}
+                <div className="mb-4">
+                    <h2 className="fw-bold mb-1" style={{ color: "#2B1E17" }}>
+                        My Profile
+                    </h2>
+                    <p className="text-muted small mb-0">{todayLabel}</p>
+                </div>
+
+                {/* Main Card */}
+                <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+
+                    {/* Card Section Header */}
+                    <div className="bg-white border-bottom px-4 py-3 d-flex align-items-center gap-2">
+                        <i className="bi bi-person-fill fs-5" style={{ color: "#C89B3C" }}></i>
+                        <span className="fw-bold" style={{ color: "#2B1E17" }}>
+                            Profile Details
+                        </span>
+                    </div>
+
+                    <div className="card-body p-4">
+
+                        {/* Dark Banner */}
+                        <div
+                            className="rounded-3 p-3 px-4 mb-4 d-flex align-items-center gap-3"
+                            style={{ backgroundColor: "#1E2126" }}
+                        >
+                            <div
+                                className="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                                style={{
+                                    width: "56px",
+                                    height: "56px",
+                                    backgroundColor: "#C89B3C",
+                                    color: "#1E2126",
+                                    fontSize: "1.2rem"
+                                }}
+                            >
+                                {getInitials(profile.username)}
+                            </div>
+                            <div className="text-truncate">
+                                <h5 className="fw-bold text-white mb-1 text-truncate">
+                                    {profile.username || "BookNest User"}
+                                </h5>
+                                <div className="small fw-medium" style={{ color: "#C89B3C" }}>
+                                    {profile.role || "Member"}
                                 </div>
                             </div>
-
-                            {!isEditing && (
-                                <button
-                                    type="button"
-                                    className="btn"
-                                    style={{ backgroundColor: "#5C3D2E", color: "white" }}
-                                    onClick={handleEditClick}
-                                >
-                                    <i className="bi bi-pencil-square me-2"></i>
-                                    Edit Profile
-                                </button>
-                            )}
                         </div>
 
+                        {/* Alerts */}
                         {error && (
-                            <div className="alert alert-danger" role="alert">
+                            <div className="alert alert-danger py-2 px-3 small" role="alert">
                                 <i className="bi bi-exclamation-circle me-2"></i>
                                 {error}
                             </div>
                         )}
 
                         {success && (
-                            <div className="alert alert-success" role="alert">
+                            <div className="alert alert-success py-2 px-3 small" role="alert">
                                 <i className="bi bi-check-circle me-2"></i>
                                 {success}
                             </div>
                         )}
 
-                        {!isEditing ? (
-                            <div className="list-group list-group-flush">
-                                <div className="list-group-item px-0 py-3">
-                                    <small className="text-muted d-block">Full Name / Username</small>
-                                    <span className="fs-5 fw-semibold">{profile.username || "Not set"}</span>
-                                </div>
-                                <div className="list-group-item px-0 py-3">
-                                    <small className="text-muted d-block">Email Address</small>
-                                    <span className="fs-5">{profile.email || "Not set"}</span>
-                                </div>
-                                <div className="list-group-item px-0 py-3">
-                                    <small className="text-muted d-block">Contact Number</small>
-                                    <span className="fs-5">
-                                        {profile.contactNumber ? profile.contactNumber : (
-                                            <span className="text-muted fst-italic">Not provided</span>
-                                        )}
-                                    </span>
-                                </div>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleSubmit}>
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Full Name / Username</label>
-                                    <input
-                                        type="text"
-                                        name="username"
-                                        className="form-control"
-                                        value={form.username}
-                                        onChange={handleChange}
-                                        maxLength={50}
-                                        required
-                                    />
-                                </div>
+                        {/* Form */}
+                        <form onSubmit={handleSubmit}>
 
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Email Address</label>
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold small" style={{ color: "#2B1E17" }}>
+                                    Email Address
+                                </label>
+                                <div className="input-group">
+                                    <span className="input-group-text bg-light text-muted">
+                                        <i className="bi bi-envelope"></i>
+                                    </span>
                                     <input
                                         type="email"
                                         name="email"
                                         className="form-control"
                                         value={form.email}
                                         onChange={handleChange}
+                                        placeholder="you@example.com"
                                         required
                                     />
                                 </div>
+                                <div className="form-text">
+                                    Used for signing in to your BookNest account.
+                                </div>
+                            </div>
 
-                                <div className="mb-4">
-                                    <label className="form-label fw-semibold">Contact Number</label>
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold small" style={{ color: "#2B1E17" }}>
+                                    Full Name / Username
+                                </label>
+                                <div className="input-group">
+                                    <span className="input-group-text bg-light text-muted">
+                                        <i className="bi bi-person"></i>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        name="username"
+                                        className="form-control"
+                                        value={form.username}
+                                        onChange={handleChange}
+                                        placeholder="Enter your full name"
+                                        maxLength={50}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-text">
+                                    Your borrow requests and history will show this name.
+                                </div>
+                            </div>
+
+                            <div className="mb-4">
+                                <label className="form-label fw-semibold small" style={{ color: "#2B1E17" }}>
+                                    Contact Number
+                                </label>
+                                <div className="input-group">
+                                    <span className="input-group-text bg-light text-muted">
+                                        <i className="bi bi-telephone"></i>
+                                    </span>
                                     <input
                                         type="text"
                                         name="contactNumber"
@@ -228,30 +280,50 @@ function Profile() {
                                         maxLength={20}
                                     />
                                 </div>
-
-                                <div className="d-flex gap-2">
-                                    <button
-                                        type="submit"
-                                        className="btn"
-                                        style={{ backgroundColor: "#5C3D2E", color: "white" }}
-                                        disabled={saving}
-                                    >
-                                        {saving ? "Saving..." : "Save Changes"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-outline-secondary"
-                                        onClick={handleCancel}
-                                        disabled={saving}
-                                    >
-                                        Cancel
-                                    </button>
+                                <div className="form-text">
+                                    Optional — helps the library reach you about your requests.
                                 </div>
-                            </form>
-                        )}
+                            </div>
+
+                            <div className="d-flex justify-content-end gap-2 pt-2 border-top">
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary px-4"
+                                    onClick={handleReset}
+                                    disabled={!hasChanges || saving}
+                                >
+                                    Reset
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn px-4 fw-semibold"
+                                    style={{
+                                        backgroundColor: hasChanges ? "#5C3D2E" : "#D6C9BE",
+                                        borderColor: hasChanges ? "#5C3D2E" : "#D6C9BE",
+                                        color: "#FFFFFF"
+                                    }}
+                                    disabled={!hasChanges || saving}
+                                >
+                                    {saving ? (
+                                        <>
+                                            <span
+                                                className="spinner-border spinner-border-sm me-2"
+                                                role="status"
+                                                aria-hidden="true"
+                                            ></span>
+                                            Saving...
+                                        </>
+                                    ) : (
+                                        "Save Changes"
+                                    )}
+                                </button>
+                            </div>
+
+                        </form>
 
                     </div>
                 </div>
+
             </div>
         </div>
     );
