@@ -8,26 +8,59 @@ function BookDetails() {
     const { id } = useParams();
 
     const [book, setBook] = useState(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+
+        let active = true;
 
         async function fetchBook() {
             try {
                 const data = await getBookById(id);
-                setBook(data);
+                if (active) {
+                    setBook(data);
+                }
             }
             catch (error) {
                 console.error(error);
+                if (active) {
+                    setBook(null);
+                }
+            }
+            finally {
+                if (active) {
+                    setLoading(false);
+                }
             }
         }
 
         fetchBook();
 
+        return () => {
+            active = false;
+        };
+
     }, [id]);
+
+    if (loading) {
+        return (
+            <LoadingSpinner text="Loading book..." />
+        );
+    }
 
     if (!book) {
         return (
-            <LoadingSpinner text="Loading book..." />
+            <div className="container py-5 text-center">
+                <div className="card shadow-sm border-0 rounded-4 p-5 mx-auto" style={{ maxWidth: "500px" }}>
+                    <h2 className="fw-bold text-muted mb-3">Book not found</h2>
+                    <p className="text-secondary mb-4">
+                        The book you are looking for does not exist or may have been removed.
+                    </p>
+                    <Link to="/books" className="btn btn-outline-secondary">
+                        Back to Books
+                    </Link>
+                </div>
+            </div>
         );
     }
 
@@ -86,8 +119,8 @@ function BookDetails() {
                                         <strong>Status:</strong>{" "}
                                         <span
                                             className={`badge ${book.isAvailable
-                                                    ? "bg-success"
-                                                    : "bg-danger"
+                                                ? "bg-success"
+                                                : "bg-danger"
                                                 }`}
                                         >
                                             {book.isAvailable
@@ -98,13 +131,22 @@ function BookDetails() {
 
                                     <div className="d-flex gap-3 mt-4">
 
-                                        <Link
-                                            to={`/borrow/${book.id}`}
-                                            className={`btn ${book.isAvailable ? "btn-success" : "btn-secondary disabled"}`}
-                                            aria-disabled={!book.isAvailable}
-                                        >
-                                            Borrow Book
-                                        </Link>
+                                        {book.isAvailable ? (
+                                            <Link
+                                                to={`/borrow/${book.id}`}
+                                                className="btn btn-success"
+                                            >
+                                                Borrow Book
+                                            </Link>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary"
+                                                disabled
+                                            >
+                                                Borrow Book
+                                            </button>
+                                        )}
 
                                         <Link
                                             to="/books"

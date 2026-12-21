@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { getBookById } from "../services/bookService";
 import { createBorrowRequest } from "../services/borrowService";
 import LoadingSpinner from "../components/LoadingSpinner";
@@ -14,9 +14,11 @@ function BorrowBook() {
     const [expectedReturnDate, setExpectedReturnDate] = useState("");
 
     // Calculate today's date in YYYY-MM-DD format for input validation
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
 
     useEffect(() => {
+
+        let active = true;
 
         async function fetchBook() {
 
@@ -24,17 +26,25 @@ function BorrowBook() {
 
                 const data = await getBookById(id);
 
-                setBook(data);
+                if (active) {
+                    setBook(data);
+                }
 
             }
             catch (error) {
 
                 console.error(error);
 
+                if (active) {
+                    setBook(null);
+                }
+
             }
             finally {
 
-                setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
 
             }
 
@@ -42,9 +52,18 @@ function BorrowBook() {
 
         fetchBook();
 
+        return () => {
+            active = false;
+        };
+
     }, [id]);
 
     const handleBorrow = async () => {
+
+        if (!book || !book.isAvailable) {
+            alert("This book is currently borrowed and cannot be requested.");
+            return;
+        }
 
         // Extra client-side validation check before API call
         if (expectedReturnDate < today) {
@@ -83,6 +102,22 @@ function BorrowBook() {
     if (loading) {
         return (
             <LoadingSpinner text="Loading book..." />
+        );
+    }
+
+    if (!book) {
+        return (
+            <div className="container py-5 text-center">
+                <div className="card shadow-sm border-0 rounded-4 p-5 mx-auto" style={{ maxWidth: "500px" }}>
+                    <h2 className="fw-bold text-muted mb-3">Book not found</h2>
+                    <p className="text-secondary mb-4">
+                        The book you are looking for does not exist or may have been removed.
+                    </p>
+                    <Link to="/books" className="btn btn-outline-secondary">
+                        Back to Books
+                    </Link>
+                </div>
+            </div>
         );
     }
 
@@ -127,6 +162,12 @@ function BorrowBook() {
                         {book.isAvailable ? "Available" : "Unavailable"}
                     </p>
 
+                    {!book.isAvailable && (
+                        <div className="alert alert-warning mt-3" role="alert">
+                            This book is currently borrowed and cannot be requested.
+                        </div>
+                    )}
+
                     <div className="mt-4">
 
                         <label className="form-label">
@@ -137,19 +178,29 @@ function BorrowBook() {
                             type="date"
                             className="form-control"
                             value={expectedReturnDate}
-                            min={today} // restricts the UI calender picker
+                            min={today}
+                            disabled={!book.isAvailable}
                             onChange={(e) => setExpectedReturnDate(e.target.value)}
                         />
 
                     </div>
 
-                    <button
-                        className="btn btn-success mt-4"
-                        onClick={handleBorrow}
-                        disabled={!expectedReturnDate}
-                    >
-                        Submit Borrow Request
-                    </button>
+                    <div className="d-flex gap-3 mt-4">
+                        <button
+                            className="btn btn-success"
+                            onClick={handleBorrow}
+                            disabled={!book.isAvailable || !expectedReturnDate}
+                        >
+                            Submit Borrow Request
+                        </button>
+
+                        <Link
+                            to="/books"
+                            className="btn btn-outline-secondary"
+                        >
+                            Back to Books
+                        </Link>
+                    </div>
 
                 </div>
 
