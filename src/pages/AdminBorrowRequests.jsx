@@ -11,7 +11,9 @@ function AdminBorrowRequests() {
 
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [statusFilter, setStatusFilter] = useState("All");
+    const [searchQuery, setSearchQuery] = useState("");
 
     // Pagination States
     const [currentPage, setCurrentPage] = useState(1);
@@ -21,30 +23,27 @@ function AdminBorrowRequests() {
     const [modalConfig, setModalConfig] = useState({
         isOpen: false,
         requestId: null,
-        actionType: null, // 'approve' | 'reject'
+        actionType: null, // 'approve' | 'reject' | 'return'
         bookTitle: "",
         borrowerName: ""
     });
 
-    async function fetchRequests() {
+    async function fetchRequests(showSpinner = false) {
+        if (showSpinner) {
+            setRefreshing(true);
+        }
 
         try {
-
             const data = await getBorrowRequests();
-            setRequests(data);
-
+            setRequests(Array.isArray(data) ? data : []);
         }
         catch (error) {
-
             console.error(error);
-
         }
         finally {
-
             setLoading(false);
-
+            setRefreshing(false);
         }
-
     }
 
     useEffect(() => {
@@ -62,6 +61,48 @@ function AdminBorrowRequests() {
             active = false;
         };
     }, []);
+
+    // Summary counts for dashboard KPI cards
+    const totalCount = requests.length;
+    const pendingCount = requests.filter((r) => r.status === "Pending").length;
+    const approvedCount = requests.filter((r) => r.status === "Approved").length;
+    const returnedCount = requests.filter((r) => r.status === "Returned").length;
+    const rejectedCount = requests.filter((r) => r.status === "Rejected").length;
+    const cancelledCount = requests.filter((r) => r.status === "Cancelled").length;
+
+    const statusOptions = [
+        "All",
+        "Pending",
+        "Approved",
+        "Returned",
+        "Rejected",
+        "Cancelled"
+    ];
+
+    const getStatusCount = (status) => {
+        if (status === "All") return totalCount;
+        if (status === "Pending") return pendingCount;
+        if (status === "Approved") return approvedCount;
+        if (status === "Returned") return returnedCount;
+        if (status === "Rejected") return rejectedCount;
+        if (status === "Cancelled") return cancelledCount;
+        return 0;
+    };
+
+    const getStatusBadgeClass = (status) => {
+        switch (status) {
+            case "Approved":
+                return "bg-success";
+            case "Rejected":
+                return "bg-danger";
+            case "Returned":
+                return "bg-secondary";
+            case "Cancelled":
+                return "bg-dark";
+            default:
+                return "bg-warning text-dark";
+        }
+    };
 
     // Open confirmation modal instead of triggering immediately
     function openConfirmationModal(request, actionType) {
@@ -89,95 +130,88 @@ function AdminBorrowRequests() {
     async function handleConfirmModalAction() {
         const { requestId, actionType } = modalConfig;
 
-        if (actionType === 'approve') {
+        if (actionType === "approve") {
             await handleApprove(requestId);
-        } else if (actionType === 'reject') {
+        } else if (actionType === "reject") {
             await handleReject(requestId);
+        } else if (actionType === "return") {
+            await handleReturn(requestId);
         }
 
         closeModal();
     }
 
     async function handleApprove(id) {
-
         try {
-
             await approveBorrowRequest(id);
             await fetchRequests();
-
         }
         catch (error) {
-
             console.error(error);
-
             alert(
                 error.response?.data?.message ??
                 "Failed to approve request."
             );
-
         }
-
     }
 
     async function handleReject(id) {
-
         try {
-
             await rejectBorrowRequest(id);
             await fetchRequests();
-
         }
         catch (error) {
-
             console.error(error);
-
             alert(
                 error.response?.data?.message ??
                 "Failed to reject request."
             );
-
         }
-
     }
 
     async function handleReturn(id) {
-
         try {
-
             await returnBorrowRequest(id);
             await fetchRequests();
-
         }
         catch (error) {
-
             console.error(error);
-
             alert(
                 error.response?.data?.message ??
                 "Failed to return book."
             );
-
         }
-
     }
 
-    // --- Status Filter Logic ---
-    const statusOptions = ["All", "Pending", "Approved", "Rejected", "Returned"];
+    // --- Status Filter & Search Logic ---
+    const filteredRequests = requests.filter((request) => {
+        const matchesStatus = statusFilter === "All"
+            ? true
+            : request.status === statusFilter;
 
-    const filteredRequests = requests.filter((request) =>
-        statusFilter === "All" ? true : request.status === statusFilter
-    );
+        const query = searchQuery.trim().toLowerCase();
+        const matchesSearch = query === ""
+            ? true
+            : (request.bookTitle || "").toLowerCase().includes(query) ||
+            (request.borrowerName || "").toLowerCase().includes(query) ||
+            String(request.id).includes(query);
+
+        return matchesStatus && matchesSearch;
+    });
 
     const handleStatusFilterChange = (status) => {
         setStatusFilter(status);
         setCurrentPage(1);
     };
 
+    const handleSearchChange = (e) => {
+        setSearchQuery(e.target.value);
+        setCurrentPage(1);
+    };
+
     // --- Pagination Logic ---
     const totalItems = filteredRequests.length;
     const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-
-    // Ensure currentPage doesn't go out of bounds on filter or itemsPerPage change
     const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
     const indexOfLastItem = validCurrentPage * itemsPerPage;
@@ -195,7 +229,6 @@ function AdminBorrowRequests() {
         setCurrentPage(1);
     };
 
-    // Generate pagination numbers array with ellipsis handling
     const getPageNumbers = () => {
         const pages = [];
         const maxPagesToShow = 5;
@@ -224,101 +257,172 @@ function AdminBorrowRequests() {
 
         <div className="container my-5">
 
-            <div className="d-flex justify-content-between align-items-center mb-4">
-
+            {/* Dashboard Header */}
+            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
                 <div>
-
                     <h2 className="fw-bold mb-1">
-                        <i className="bi bi-shield-lock me-2"></i>
-                        Admin Borrow Requests
+                        <i className="bi bi-speedometer2 me-2"></i>
+                        Admin Borrow Request Dashboard
                     </h2>
-
                     <p className="text-muted mb-0">
-                        Review, approve, reject, and return borrowed books.
+                        Monitor, search, approve, reject, and process returned books from one place.
                     </p>
-
                 </div>
 
-                <div className="card shadow-sm border-0">
+                <button
+                    type="button"
+                    className="btn btn-outline-dark btn-sm align-self-start align-self-md-center"
+                    onClick={() => fetchRequests(true)}
+                    disabled={refreshing}
+                >
+                    <i className={`bi bi-arrow-clockwise me-1 ${refreshing ? "spinner-border spinner-border-sm" : ""}`}></i>
+                    {refreshing ? "Refreshing..." : "Refresh Data"}
+                </button>
+            </div>
 
-                    <div className="card-body text-center px-4 py-3">
+            {/* KPI Summary Cards */}
+            <div className="row g-3 mb-4">
+                <div className="col-6 col-md-3">
+                    <div
+                        className={`card shadow-sm border-0 h-100 ${statusFilter === "All" ? "border-start border-4 border-dark" : ""}`}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => handleStatusFilterChange("All")}
+                    >
+                        <div className="card-body">
+                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                <span className="text-muted small fw-semibold">Total Requests</span>
+                                <i className="bi bi-collection text-dark"></i>
+                            </div>
+                            <h3 className="fw-bold mb-0">{totalCount}</h3>
+                        </div>
+                    </div>
+                </div>
 
-                        <h4 className="fw-bold mb-0">
-                            {filteredRequests.length}
-                        </h4>
+                <div className="col-6 col-md-3">
+                    <div
+                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Pending" ? "border-start border-4 border-warning" : ""}`}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => handleStatusFilterChange("Pending")}
+                    >
+                        <div className="card-body">
+                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                <span className="text-muted small fw-semibold">Pending Review</span>
+                                <i className="bi bi-hourglass-split text-warning"></i>
+                            </div>
+                            <h3 className="fw-bold mb-0 text-warning">{pendingCount}</h3>
+                        </div>
+                    </div>
+                </div>
 
-                        <small className="text-muted">
-                            Request{filteredRequests.length !== 1 && "s"}
-                        </small>
+                <div className="col-6 col-md-3">
+                    <div
+                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Approved" ? "border-start border-4 border-success" : ""}`}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => handleStatusFilterChange("Approved")}
+                    >
+                        <div className="card-body">
+                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                <span className="text-muted small fw-semibold">Currently Borrowed</span>
+                                <i className="bi bi-book text-success"></i>
+                            </div>
+                            <h3 className="fw-bold mb-0 text-success">{approvedCount}</h3>
+                        </div>
+                    </div>
+                </div>
 
+                <div className="col-6 col-md-3">
+                    <div
+                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Returned" ? "border-start border-4 border-secondary" : ""}`}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => handleStatusFilterChange("Returned")}
+                    >
+                        <div className="card-body">
+                            <div className="d-flex justify-content-between align-items-center mb-1">
+                                <span className="text-muted small fw-semibold">Returned</span>
+                                <i className="bi bi-check2-circle text-secondary"></i>
+                            </div>
+                            <h3 className="fw-bold mb-0 text-secondary">{returnedCount}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Search & Status Filter Toolbar */}
+            <div className="card shadow-sm border-0 mb-3">
+                <div className="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                    <div className="d-flex flex-wrap gap-2">
+                        {statusOptions.map((status) => (
+                            <button
+                                key={status}
+                                type="button"
+                                className={`btn btn-sm ${statusFilter === status
+                                    ? "btn-dark"
+                                    : "btn-outline-dark"
+                                    }`}
+                                onClick={() => handleStatusFilterChange(status)}
+                            >
+                                {status}
+                                <span className={`badge ms-2 ${statusFilter === status
+                                    ? "bg-light text-dark"
+                                    : "bg-secondary"
+                                    }`}>
+                                    {getStatusCount(status)}
+                                </span>
+                            </button>
+                        ))}
                     </div>
 
+                    <div className="input-group input-group-sm" style={{ maxWidth: "320px" }}>
+                        <span className="input-group-text bg-white">
+                            <i className="bi bi-search text-muted"></i>
+                        </span>
+                        <input
+                            type="text"
+                            className="form-control"
+                            placeholder="Search borrower, book, or ID..."
+                            value={searchQuery}
+                            onChange={handleSearchChange}
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary"
+                                onClick={() => {
+                                    setSearchQuery("");
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <i className="bi bi-x"></i>
+                            </button>
+                        )}
+                    </div>
                 </div>
-
             </div>
 
-            {/* Status Filter Buttons */}
-            <div className="d-flex flex-wrap gap-2 mb-3">
-                {statusOptions.map((status) => {
-                    const count = status === "All"
-                        ? requests.length
-                        : requests.filter((r) => r.status === status).length;
-
-                    return (
-                        <button
-                            key={status}
-                            type="button"
-                            className={`btn btn-sm ${statusFilter === status
-                                ? "btn-dark"
-                                : "btn-outline-dark"
-                                }`}
-                            onClick={() => handleStatusFilterChange(status)}
-                        >
-                            {status}
-                            <span className={`badge ms-2 ${statusFilter === status
-                                ? "bg-light text-dark"
-                                : "bg-secondary"
-                                }`}>
-                                {count}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
+            {/* Requests Table Card */}
             <div className="card shadow-sm border-0">
-
                 <div className="card-body p-0">
 
                     {filteredRequests.length === 0 ? (
 
                         <div className="text-center py-5">
-
-                            <i
-                                className="bi bi-journal-x display-4 text-secondary"
-                            ></i>
-
-                            <h5 className="mt-3">
-                                No borrow requests
-                            </h5>
-
+                            <i className="bi bi-journal-x display-4 text-secondary"></i>
+                            <h5 className="mt-3">No borrow requests found</h5>
                             <p className="text-muted mb-0">
-                                {statusFilter === "All"
-                                    ? "There are currently no borrow requests."
-                                    : `There are currently no ${statusFilter.toLowerCase()} borrow requests.`}
+                                {searchQuery
+                                    ? `No requests match "${searchQuery}".`
+                                    : statusFilter === "All"
+                                        ? "There are currently no borrow requests."
+                                        : `There are currently no ${statusFilter.toLowerCase()} borrow requests.`}
                             </p>
-
                         </div>
 
                     ) : (
 
                         <>
                             <div className="table-responsive">
-
                                 <table className="table table-hover align-middle mb-0">
-
                                     <thead className="table-dark">
-
                                         <tr>
                                             <th>ID</th>
                                             <th>Borrower</th>
@@ -328,15 +432,11 @@ function AdminBorrowRequests() {
                                             <th>Status</th>
                                             <th className="text-center">Actions</th>
                                         </tr>
-
                                     </thead>
 
                                     <tbody>
-
-                                        {currentRequests.map(request => (
-
+                                        {currentRequests.map((request) => (
                                             <tr key={request.id}>
-
                                                 <td>
                                                     <strong>#{request.id}</strong>
                                                 </td>
@@ -356,31 +456,17 @@ function AdminBorrowRequests() {
                                                 </td>
 
                                                 <td>
-
-                                                    <span
-                                                        className={`badge ${request.status === "Approved"
-                                                            ? "bg-success"
-                                                            : request.status === "Rejected"
-                                                                ? "bg-danger"
-                                                                : request.status === "Returned"
-                                                                    ? "bg-secondary"
-                                                                    : "bg-warning text-dark"
-                                                            }`}
-                                                    >
+                                                    <span className={`badge ${getStatusBadgeClass(request.status)}`}>
                                                         {request.status}
                                                     </span>
-
                                                 </td>
 
                                                 <td className="text-center">
-
                                                     {request.status === "Pending" && (
-
                                                         <div className="d-flex justify-content-center gap-2">
-
                                                             <button
                                                                 className="btn btn-success btn-sm"
-                                                                onClick={() => openConfirmationModal(request, 'approve')}
+                                                                onClick={() => openConfirmationModal(request, "approve")}
                                                             >
                                                                 <i className="bi bi-check-lg me-1"></i>
                                                                 Approve
@@ -388,47 +474,36 @@ function AdminBorrowRequests() {
 
                                                             <button
                                                                 className="btn btn-danger btn-sm"
-                                                                onClick={() => openConfirmationModal(request, 'reject')}
+                                                                onClick={() => openConfirmationModal(request, "reject")}
                                                             >
                                                                 <i className="bi bi-x-lg me-1"></i>
                                                                 Reject
                                                             </button>
-
                                                         </div>
-
                                                     )}
 
                                                     {request.status === "Approved" && (
-
                                                         <button
                                                             className="btn btn-primary btn-sm"
-                                                            onClick={() => handleReturn(request.id)}
+                                                            onClick={() => openConfirmationModal(request, "return")}
                                                         >
                                                             <i className="bi bi-arrow-return-left me-1"></i>
-                                                            Return
+                                                            Mark Returned
                                                         </button>
-
                                                     )}
 
                                                     {(request.status === "Returned" ||
-                                                        request.status === "Rejected") && (
-
-                                                            <span className="text-muted">
+                                                        request.status === "Rejected" ||
+                                                        request.status === "Cancelled") && (
+                                                            <span className="text-muted small">
                                                                 N/A
                                                             </span>
-
                                                         )}
-
                                                 </td>
-
                                             </tr>
-
                                         ))}
-
                                     </tbody>
-
                                 </table>
-
                             </div>
 
                             {/* Integrated Pagination Footer */}
@@ -460,7 +535,7 @@ function AdminBorrowRequests() {
                                         <ul className="pagination pagination-sm mb-0">
                                             <li className={`page-item ${validCurrentPage === 1 ? "disabled" : ""}`}>
                                                 <button
-                                                    className="page-item-link page-link"
+                                                    className="page-link"
                                                     onClick={() => handlePageChange(validCurrentPage - 1)}
                                                 >
                                                     <i className="bi bi-chevron-left"></i>
@@ -504,7 +579,6 @@ function AdminBorrowRequests() {
                     )}
 
                 </div>
-
             </div>
 
             {/* Confirmation Modal */}
@@ -517,8 +591,15 @@ function AdminBorrowRequests() {
                     <div className="modal-dialog modal-dialog-centered">
                         <div className="modal-content border-0 shadow">
                             <div className="modal-header">
-                                <h5 className="modal-header-title fw-bold m-0">
-                                    <i className={`bi ${modalConfig.actionType === 'approve' ? 'bi-check-circle text-success' : 'bi-exclamation-triangle text-danger'} me-2`}></i>
+                                <h5 className="fw-bold m-0">
+                                    <i
+                                        className={`bi ${modalConfig.actionType === "approve"
+                                                ? "bi-check-circle text-success"
+                                                : modalConfig.actionType === "reject"
+                                                    ? "bi-exclamation-triangle text-danger"
+                                                    : "bi-arrow-return-left text-primary"
+                                            } me-2`}
+                                    ></i>
                                     Confirm Action
                                 </h5>
                                 <button
@@ -529,7 +610,14 @@ function AdminBorrowRequests() {
                             </div>
                             <div className="modal-body py-4">
                                 <p className="mb-0">
-                                    Are you sure you want to <strong>{modalConfig.actionType}</strong> the borrow request for <strong>"{modalConfig.bookTitle}"</strong> by <strong>{modalConfig.borrowerName}</strong>?
+                                    Are you sure you want to{" "}
+                                    <strong>
+                                        {modalConfig.actionType === "return"
+                                            ? "mark as returned"
+                                            : modalConfig.actionType}
+                                    </strong>{" "}
+                                    the borrow request for <strong>"{modalConfig.bookTitle}"</strong> by{" "}
+                                    <strong>{modalConfig.borrowerName}</strong>?
                                 </p>
                             </div>
                             <div className="modal-footer border-0">
@@ -542,10 +630,19 @@ function AdminBorrowRequests() {
                                 </button>
                                 <button
                                     type="button"
-                                    className={`btn ${modalConfig.actionType === 'approve' ? 'btn-success' : 'btn-danger'}`}
+                                    className={`btn ${modalConfig.actionType === "approve"
+                                            ? "btn-success"
+                                            : modalConfig.actionType === "reject"
+                                                ? "btn-danger"
+                                                : "btn-primary"
+                                        }`}
                                     onClick={handleConfirmModalAction}
                                 >
-                                    Confirm {modalConfig.actionType === 'approve' ? 'Approval' : 'Rejection'}
+                                    {modalConfig.actionType === "approve"
+                                        ? "Confirm Approval"
+                                        : modalConfig.actionType === "reject"
+                                            ? "Confirm Rejection"
+                                            : "Confirm Return"}
                                 </button>
                             </div>
                         </div>
