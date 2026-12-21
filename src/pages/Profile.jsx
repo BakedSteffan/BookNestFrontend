@@ -281,7 +281,7 @@ function Profile() {
                                     />
                                 </div>
                                 <div className="form-text">
-                                    Optional — helps the library reach you about your requests.
+                                    Optional. Helps the library reach you about your requests.
                                 </div>
                             </div>
 
