@@ -1,9 +1,11 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { login } from "../services/authService";
 
 function Login() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const isSessionExpired = searchParams.get("expired") === "true";
 
     const [form, setForm] = useState({
         email: "",
@@ -71,6 +73,15 @@ function Login() {
                                     Sign in to continue to BookNest
                                 </p>
                             </div>
+
+                            {isSessionExpired && (
+                                <div className="alert alert-warning d-flex align-items-center" role="alert">
+                                    <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                                    <div>
+                                        Your session has expired, please log in again.
+                                    </div>
+                                </div>
+                            )}
 
                             <form onSubmit={handleSubmit}>
 
