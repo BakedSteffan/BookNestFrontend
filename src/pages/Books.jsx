@@ -232,8 +232,8 @@ function Books() {
                                     setCurrentPage(1);
                                 }}
                             >
-                                <option value="title-asc">Sort: Title (A–Z)</option>
-                                <option value="author-asc">Sort: Author (A–Z)</option>
+                                <option value="title-asc">Sort: Title (A-Z)</option>
+                                <option value="author-asc">Sort: Author (A-Z)</option>
                                 <option value="year-newest">Sort: Newest publication year</option>
                                 <option value="year-oldest">Sort: Oldest publication year</option>
                             </select>
