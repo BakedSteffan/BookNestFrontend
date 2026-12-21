@@ -94,7 +94,7 @@ function App() {
                     <Route
                         path="/books/add"
                         element={
-                            <ProtectedRoute roles={["Admin"]}>
+                            <ProtectedRoute adminOnly={true}>
                                 <AddBook />
                             </ProtectedRoute>
                         }
@@ -103,7 +103,7 @@ function App() {
                     <Route
                         path="/books/edit/:id"
                         element={
-                            <ProtectedRoute roles={["Admin"]}>
+                            <ProtectedRoute adminOnly={true}>
                                 <EditBook />
                             </ProtectedRoute>
                         }
