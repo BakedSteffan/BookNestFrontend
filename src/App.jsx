@@ -14,6 +14,7 @@ import AdminBorrowRequests from "./pages/AdminBorrowRequests";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AddBook from "./pages/AddBook";
 import EditBook from "./pages/EditBook";
+import Profile from "./pages/Profile";
 
 function App() {
     return (
@@ -33,6 +34,15 @@ function App() {
                         element={
                             <ProtectedRoute>
                                 <Home />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/profile"
+                        element={
+                            <ProtectedRoute>
+                                <Profile />
                             </ProtectedRoute>
                         }
                     />

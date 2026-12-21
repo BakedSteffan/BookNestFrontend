@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import "../styles/Navbar.css";
 
@@ -5,9 +6,18 @@ function Navbar() {
 
     const navigate = useNavigate();
 
-    const username = localStorage.getItem("username");
+    const [username, setUsername] = useState(localStorage.getItem("username"));
     const token = localStorage.getItem("token");
     const role = localStorage.getItem("role");
+
+    useEffect(() => {
+        const handleProfileUpdate = () => {
+            setUsername(localStorage.getItem("username"));
+        };
+
+        window.addEventListener("profileUpdated", handleProfileUpdate);
+        return () => window.removeEventListener("profileUpdated", handleProfileUpdate);
+    }, []);
 
     const handleLogout = () => {
         localStorage.removeItem("token");
@@ -112,10 +122,14 @@ function Navbar() {
                     {token ? (
                         <div className="d-flex align-items-center gap-3">
 
-                            <span className="navbar-username">
+                            <NavLink
+                                to="/profile"
+                                className="navbar-username text-decoration-none"
+                                title="View Profile"
+                            >
                                 <i className="bi bi-person-circle me-2"></i>
-                                {username}
-                            </span>
+                                {username || localStorage.getItem("username")}
+                            </NavLink>
 
                             <button
                                 className="btn login-btn"
