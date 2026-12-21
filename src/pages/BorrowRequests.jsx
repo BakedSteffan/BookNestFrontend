@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { getMyBorrowRequests } from "../services/borrowService";
+import { getMyBorrowRequests, cancelBorrowRequest } from "../services/borrowService";
 import LoadingSpinner from "../components/LoadingSpinner";
 
 function BorrowRequests() {
 
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    // State for Cancel Confirmation Modal
+    const [cancelModalConfig, setCancelModalConfig] = useState({
+        isOpen: false,
+        requestId: null,
+        bookTitle: ""
+    });
 
     useEffect(() => {
 
@@ -33,6 +40,50 @@ function BorrowRequests() {
         fetchRequests();
 
     }, []);
+
+    function openCancelModal(request) {
+        setCancelModalConfig({
+            isOpen: true,
+            requestId: request.id,
+            bookTitle: request.bookTitle
+        });
+    }
+
+    function closeCancelModal() {
+        setCancelModalConfig({
+            isOpen: false,
+            requestId: null,
+            bookTitle: ""
+        });
+    }
+
+    async function confirmCancel() {
+        const id = cancelModalConfig.requestId;
+        if (!id) return;
+
+        try {
+            await cancelBorrowRequest(id);
+
+            setRequests(currentRequests =>
+                currentRequests.map(req =>
+                    req.id === id ? { ...req, status: "Cancelled" } : req
+                )
+            );
+
+            closeCancelModal();
+        }
+        catch (error) {
+            console.error(error);
+
+            alert(
+                error.response?.data?.message ||
+                error.response?.data ||
+                "Failed to cancel borrow request."
+            );
+
+            closeCancelModal();
+        }
+    }
 
     if (loading) {
         return (
@@ -111,6 +162,7 @@ function BorrowRequests() {
                                         <th>Borrow Date</th>
                                         <th>Expected Return</th>
                                         <th>Status</th>
+                                        <th className="text-end">Action</th>
 
                                     </tr>
 
@@ -164,6 +216,26 @@ function BorrowRequests() {
                                                     </span>
                                                 )}
 
+                                                {request.status === "Cancelled" && (
+                                                    <span className="badge bg-dark">
+                                                        Cancelled
+                                                    </span>
+                                                )}
+
+                                            </td>
+
+                                            <td className="text-end">
+                                                {request.status === "Pending" ? (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-danger"
+                                                        onClick={() => openCancelModal(request)}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                ) : (
+                                                    <span className="text-muted small">-</span>
+                                                )}
                                             </td>
 
                                         </tr>
@@ -181,6 +253,52 @@ function BorrowRequests() {
                 </div>
 
             </div>
+
+            {/* Cancel Confirmation Modal */}
+            {cancelModalConfig.isOpen && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex="-1"
+                    style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+                >
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content border-0 shadow">
+                            <div className="modal-header">
+                                <h5 className="modal-title fw-bold text-danger m-0">
+                                    <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                                    Cancel Borrow Request
+                                </h5>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    onClick={closeCancelModal}
+                                ></button>
+                            </div>
+                            <div className="modal-body py-4">
+                                <p className="mb-0">
+                                    Are you sure you want to cancel your borrow request for <strong>"{cancelModalConfig.bookTitle}"</strong>?
+                                </p>
+                            </div>
+                            <div className="modal-footer border-0">
+                                <button
+                                    type="button"
+                                    className="btn btn-light"
+                                    onClick={closeCancelModal}
+                                >
+                                    Keep Request
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-danger"
+                                    onClick={confirmCancel}
+                                >
+                                    Yes, Cancel Request
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
         </div>
 

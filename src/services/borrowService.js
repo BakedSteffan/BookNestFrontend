@@ -30,6 +30,11 @@ export async function returnBorrowRequest(id) {
     return response.data;
 }
 
+export async function cancelBorrowRequest(id) {
+    const response = await api.put(`/BorrowRequests/${id}/cancel`);
+    return response.data;
+}
+
 export async function getBorrowHistory() {
     const response = await api.get("/BorrowHistory");
     return response.data;
