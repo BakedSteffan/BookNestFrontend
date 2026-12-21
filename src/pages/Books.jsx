@@ -11,6 +11,8 @@ function Books() {
     const [loading, setLoading] = useState(true);
     const [selectedCategory, setSelectedCategory] = useState("All");
     const [searchTerm, setSearchTerm] = useState("");
+    const [availableOnly, setAvailableOnly] = useState(false);
+    const [sortBy, setSortBy] = useState("title-asc");
 
     // State for Delete Confirmation Modal
     const [deleteModalConfig, setDeleteModalConfig] = useState({
@@ -104,6 +106,7 @@ function Books() {
 
     const categories = [...new Set(books.map(book => book.category))];
 
+    // 1. Filter books (category, search, availability)
     const filteredBooks = books.filter(book => {
 
         const matchesCategory =
@@ -115,17 +118,37 @@ function Books() {
             book.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
             book.category.toLowerCase().includes(searchTerm.toLowerCase());
 
-        return matchesCategory && matchesSearch;
+        const matchesAvailability =
+            !availableOnly || book.isAvailable;
+
+        return matchesCategory && matchesSearch && matchesAvailability;
 
     });
 
-    // Pagination
-    const totalPages = Math.ceil(filteredBooks.length / booksPerPage);
+    // 2. Sort filtered books
+    const sortedBooks = [...filteredBooks].sort((a, b) => {
+        switch (sortBy) {
+            case "title-asc":
+                return (a.title || "").localeCompare(b.title || "");
+            case "author-asc":
+                return (a.author || "").localeCompare(b.author || "");
+            case "year-newest":
+                return (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0);
+            case "year-oldest":
+                return (Number(a.publicationYear) || 0) - (Number(b.publicationYear) || 0);
+            default:
+                return 0;
+        }
+    });
 
-    const indexOfLastBook = currentPage * booksPerPage;
+    // 3. Pagination (with safe bounds so deleting last item on last page falls back)
+    const totalPages = Math.ceil(sortedBooks.length / booksPerPage);
+    const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages || 1);
+
+    const indexOfLastBook = validCurrentPage * booksPerPage;
     const indexOfFirstBook = indexOfLastBook - booksPerPage;
 
-    const currentBooks = filteredBooks.slice(
+    const currentBooks = sortedBooks.slice(
         indexOfFirstBook,
         indexOfLastBook
     );
@@ -170,28 +193,73 @@ function Books() {
 
             </div>
 
-            {/* Search + Categories */}
+            {/* Search + Sort + Availability + Categories */}
 
             <div className="card shadow-sm border-0 rounded-4 mb-4">
 
                 <div className="card-body">
 
-                    <div className="input-group">
+                    <div className="row g-3 align-items-center">
 
-                        <span className="input-group-text bg-white border-end-0">
-                            <i className="bi bi-search"></i>
-                        </span>
+                        <div className="col-12 col-md-6">
+                            <div className="input-group">
 
-                        <input
-                            type="text"
-                            className="form-control border-start-0"
-                            placeholder="Search books, authors or categories..."
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                        />
+                                <span className="input-group-text bg-white border-end-0">
+                                    <i className="bi bi-search"></i>
+                                </span>
+
+                                <input
+                                    type="text"
+                                    className="form-control border-start-0"
+                                    placeholder="Search books, authors or categories..."
+                                    value={searchTerm}
+                                    onChange={(e) => {
+                                        setSearchTerm(e.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                />
+
+                            </div>
+                        </div>
+
+                        <div className="col-12 col-sm-6 col-md-3">
+                            <select
+                                className="form-select"
+                                aria-label="Sort books by"
+                                value={sortBy}
+                                onChange={(e) => {
+                                    setSortBy(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <option value="title-asc">Sort: Title (A–Z)</option>
+                                <option value="author-asc">Sort: Author (A–Z)</option>
+                                <option value="year-newest">Sort: Newest publication year</option>
+                                <option value="year-oldest">Sort: Oldest publication year</option>
+                            </select>
+                        </div>
+
+                        <div className="col-12 col-sm-6 col-md-3 d-flex justify-content-md-end">
+                            <div className="form-check form-switch mb-0">
+                                <input
+                                    className="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    id="availableOnlySwitch"
+                                    checked={availableOnly}
+                                    onChange={(e) => {
+                                        setAvailableOnly(e.target.checked);
+                                        setCurrentPage(1);
+                                    }}
+                                />
+                                <label
+                                    className="form-check-label fw-semibold"
+                                    htmlFor="availableOnlySwitch"
+                                >
+                                    Available only
+                                </label>
+                            </div>
+                        </div>
 
                     </div>
 
@@ -266,7 +334,7 @@ function Books() {
                         </h4>
 
                         <p className="text-secondary mb-0">
-                            Try changing your search or category filter.
+                            Try changing your search, category, or availability filter.
                         </p>
 
                     </div>
@@ -281,10 +349,10 @@ function Books() {
                 <nav className="mt-5">
                     <ul className="pagination justify-content-center">
 
-                        <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+                        <li className={`page-item ${validCurrentPage === 1 ? "disabled" : ""}`}>
                             <button
                                 className="page-link"
-                                onClick={() => setCurrentPage(currentPage - 1)}
+                                onClick={() => setCurrentPage(validCurrentPage - 1)}
                             >
                                 Previous
                             </button>
@@ -293,7 +361,7 @@ function Books() {
                         {[...Array(totalPages)].map((_, index) => (
                             <li
                                 key={index}
-                                className={`page-item ${currentPage === index + 1 ? "active" : ""}`}
+                                className={`page-item ${validCurrentPage === index + 1 ? "active" : ""}`}
                             >
                                 <button
                                     className="page-link"
@@ -304,10 +372,10 @@ function Books() {
                             </li>
                         ))}
 
-                        <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
+                        <li className={`page-item ${validCurrentPage === totalPages ? "disabled" : ""}`}>
                             <button
                                 className="page-link"
-                                onClick={() => setCurrentPage(currentPage + 1)}
+                                onClick={() => setCurrentPage(validCurrentPage + 1)}
                             >
                                 Next
                             </button>
