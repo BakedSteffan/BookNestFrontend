@@ -40,6 +40,20 @@ function Navbar() {
 
                     <ul className="navbar-nav me-auto">
 
+                        {role === "Admin" && (
+                            <li className="nav-item">
+                                <NavLink
+                                    to="/admin/borrow-requests"
+                                    className={({ isActive }) =>
+                                        isActive ? "nav-link active" : "nav-link"
+                                    }
+                                >
+                                    <i className="bi bi-shield-lock me-1"></i>
+                                    Admin Requests
+                                </NavLink>
+                            </li>
+                        )}
+
                         {token && (
                             <>
                                 <li className="nav-item">
@@ -91,20 +105,6 @@ function Navbar() {
                                     </NavLink>
                                 </li>
                             </>
-                        )}
-
-                        {role === "Admin" && (
-                            <li className="nav-item">
-                                <NavLink
-                                    to="/admin/borrow-requests"
-                                    className={({ isActive }) =>
-                                        isActive ? "nav-link active" : "nav-link"
-                                    }
-                                >
-                                    <i className="bi bi-shield-lock me-1"></i>
-                                    Admin Requests
-                                </NavLink>
-                            </li>
                         )}
 
                     </ul>
