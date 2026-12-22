@@ -35,6 +35,19 @@ function getStatusMessage(req) {
     }
 }
 
+function getStorageKey() {
+    const currentUser = localStorage.getItem("username");
+    return `booknest_seen_statuses_${currentUser || "user"}`;
+}
+
+function readSeenMap() {
+    try {
+        return JSON.parse(localStorage.getItem(getStorageKey()) || "{}");
+    } catch {
+        return {};
+    }
+}
+
 function Navbar() {
     const navigate = useNavigate();
 
@@ -46,8 +59,6 @@ function Navbar() {
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotif, setShowNotif] = useState(false);
     const notifRef = useRef(null);
-
-    const storageKey = `booknest_seen_statuses_${username || "user"}`;
 
     useEffect(() => {
         const handleProfileUpdate = () => {
@@ -68,13 +79,7 @@ function Navbar() {
                 const data = await getMyBorrowRequests();
                 if (!isMounted || !Array.isArray(data)) return;
 
-                let seenMap = {};
-                try {
-                    seenMap = JSON.parse(localStorage.getItem(storageKey) || "{}");
-                } catch {
-                    seenMap = {};
-                }
-
+                const seenMap = readSeenMap();
                 const sorted = [...data].sort((a, b) => b.id - a.id);
 
                 const items = sorted.slice(0, 8).map((req) => {
@@ -93,6 +98,7 @@ function Navbar() {
 
                 setNotifications(items);
                 setUnreadCount(items.filter((i) => i.isUnread).length);
+                setUsername(localStorage.getItem("username"));
             } catch (err) {
                 console.error("Failed to fetch notifications:", err);
             }
@@ -105,7 +111,7 @@ function Navbar() {
             isMounted = false;
             clearInterval(interval);
         };
-    }, [token, storageKey]);
+    }, [token]);
 
     useEffect(() => {
         function handleClickOutside(e) {
@@ -119,12 +125,13 @@ function Navbar() {
     }, []);
 
     const markAllAsRead = () => {
-        const seenMap = {};
+        const storageKey = getStorageKey();
+        const updatedMap = { ...readSeenMap() };
         notifications.forEach((n) => {
-            seenMap[n.id] = n.status;
+            updatedMap[n.id] = n.status;
         });
 
-        localStorage.setItem(storageKey, JSON.stringify(seenMap));
+        localStorage.setItem(storageKey, JSON.stringify(updatedMap));
         setNotifications((prev) => prev.map((n) => ({ ...n, isUnread: false })));
         setUnreadCount(0);
     };
@@ -139,6 +146,11 @@ function Navbar() {
         localStorage.removeItem("token");
         localStorage.removeItem("username");
         localStorage.removeItem("role");
+
+        setUsername(null);
+        setNotifications([]);
+        setUnreadCount(0);
+        setShowNotif(false);
 
         navigate("/login");
     };
