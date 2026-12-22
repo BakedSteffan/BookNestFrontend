@@ -148,7 +148,10 @@ function Navbar() {
 
             <div className="container">
 
-                <NavLink className="navbar-brand" to="/">
+                <NavLink
+                    className="navbar-brand"
+                    to={role === "Admin" ? "/admin/dashboard" : "/"}
+                >
                     <i className="bi bi-book-half me-2"></i>
                     BookNest
                 </NavLink>
@@ -196,18 +199,20 @@ function Navbar() {
 
                         {token && (
                             <>
-                                <li className="nav-item">
-                                    <NavLink
-                                        to="/"
-                                        end
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
-                                        <i className="bi bi-house-door me-1"></i>
-                                        Home
-                                    </NavLink>
-                                </li>
+                                {role !== "Admin" && (
+                                    <li className="nav-item">
+                                        <NavLink
+                                            to="/"
+                                            end
+                                            className={({ isActive }) =>
+                                                isActive ? "nav-link active" : "nav-link"
+                                            }
+                                        >
+                                            <i className="bi bi-house-door me-1"></i>
+                                            Home
+                                        </NavLink>
+                                    </li>
+                                )}
 
                                 <li className="nav-item">
                                     <NavLink

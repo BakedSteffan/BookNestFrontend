@@ -35,7 +35,7 @@ function Login() {
             alert("Login successful!");
 
             if (data.role === "Admin") {
-                navigate("/admin/borrow-requests");
+                navigate("/admin/dashboard");
             } else {
                 navigate("/");
             }

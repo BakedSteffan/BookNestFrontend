@@ -62,7 +62,7 @@ function AdminBorrowRequests() {
         };
     }, []);
 
-    // Summary counts for dashboard KPI cards
+    // Status counts for filter pill badges
     const totalCount = requests.length;
     const pendingCount = requests.filter((r) => r.status === "Pending").length;
     const approvedCount = requests.filter((r) => r.status === "Approved").length;
@@ -257,15 +257,15 @@ function AdminBorrowRequests() {
 
         <div className="container my-5">
 
-            {/* Dashboard Header */}
+            {/* Page Header */}
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
                 <div>
                     <h2 className="fw-bold mb-1">
-                        <i className="bi bi-speedometer2 me-2"></i>
-                        Admin Borrow Request Dashboard
+                        <i className="bi bi-clipboard-check me-2"></i>
+                        Borrow Requests Management
                     </h2>
                     <p className="text-muted mb-0">
-                        Monitor, search, approve, reject, and process returned books from one place.
+                        Search, filter, approve, reject, and process returned books.
                     </p>
                 </div>
 
@@ -278,73 +278,6 @@ function AdminBorrowRequests() {
                     <i className={`bi bi-arrow-clockwise me-1 ${refreshing ? "spinner-border spinner-border-sm" : ""}`}></i>
                     {refreshing ? "Refreshing..." : "Refresh Data"}
                 </button>
-            </div>
-
-            {/* KPI Summary Cards */}
-            <div className="row g-3 mb-4">
-                <div className="col-6 col-md-3">
-                    <div
-                        className={`card shadow-sm border-0 h-100 ${statusFilter === "All" ? "border-start border-4 border-dark" : ""}`}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => handleStatusFilterChange("All")}
-                    >
-                        <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-center mb-1">
-                                <span className="text-muted small fw-semibold">Total Requests</span>
-                                <i className="bi bi-collection text-dark"></i>
-                            </div>
-                            <h3 className="fw-bold mb-0">{totalCount}</h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-md-3">
-                    <div
-                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Pending" ? "border-start border-4 border-warning" : ""}`}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => handleStatusFilterChange("Pending")}
-                    >
-                        <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-center mb-1">
-                                <span className="text-muted small fw-semibold">Pending Review</span>
-                                <i className="bi bi-hourglass-split text-warning"></i>
-                            </div>
-                            <h3 className="fw-bold mb-0 text-warning">{pendingCount}</h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-md-3">
-                    <div
-                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Approved" ? "border-start border-4 border-success" : ""}`}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => handleStatusFilterChange("Approved")}
-                    >
-                        <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-center mb-1">
-                                <span className="text-muted small fw-semibold">Currently Borrowed</span>
-                                <i className="bi bi-book text-success"></i>
-                            </div>
-                            <h3 className="fw-bold mb-0 text-success">{approvedCount}</h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-md-3">
-                    <div
-                        className={`card shadow-sm border-0 h-100 ${statusFilter === "Returned" ? "border-start border-4 border-secondary" : ""}`}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => handleStatusFilterChange("Returned")}
-                    >
-                        <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-center mb-1">
-                                <span className="text-muted small fw-semibold">Returned</span>
-                                <i className="bi bi-check2-circle text-secondary"></i>
-                            </div>
-                            <h3 className="fw-bold mb-0 text-secondary">{returnedCount}</h3>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             {/* Search & Status Filter Toolbar */}
@@ -594,10 +527,10 @@ function AdminBorrowRequests() {
                                 <h5 className="fw-bold m-0">
                                     <i
                                         className={`bi ${modalConfig.actionType === "approve"
-                                                ? "bi-check-circle text-success"
-                                                : modalConfig.actionType === "reject"
-                                                    ? "bi-exclamation-triangle text-danger"
-                                                    : "bi-arrow-return-left text-primary"
+                                            ? "bi-check-circle text-success"
+                                            : modalConfig.actionType === "reject"
+                                                ? "bi-exclamation-triangle text-danger"
+                                                : "bi-arrow-return-left text-primary"
                                             } me-2`}
                                     ></i>
                                     Confirm Action
@@ -631,10 +564,10 @@ function AdminBorrowRequests() {
                                 <button
                                     type="button"
                                     className={`btn ${modalConfig.actionType === "approve"
-                                            ? "btn-success"
-                                            : modalConfig.actionType === "reject"
-                                                ? "btn-danger"
-                                                : "btn-primary"
+                                        ? "btn-success"
+                                        : modalConfig.actionType === "reject"
+                                            ? "btn-danger"
+                                            : "btn-primary"
                                         }`}
                                     onClick={handleConfirmModalAction}
                                 >
