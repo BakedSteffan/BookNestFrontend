@@ -15,6 +15,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import AddBook from "./pages/AddBook";
 import EditBook from "./pages/EditBook";
 import Profile from "./pages/Profile";
+import Dashboard from "./pages/Dashboard";
 
 function App() {
     return (
@@ -88,6 +89,15 @@ function App() {
                         element={
                             <ProtectedRoute>
                                 <BorrowHistory />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/admin/dashboard"
+                        element={
+                            <ProtectedRoute adminOnly={true}>
+                                <Dashboard />
                             </ProtectedRoute>
                         }
                     />
