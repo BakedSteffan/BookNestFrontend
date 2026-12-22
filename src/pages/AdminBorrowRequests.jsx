@@ -35,7 +35,10 @@ function AdminBorrowRequests() {
 
         try {
             const data = await getBorrowRequests();
-            setRequests(Array.isArray(data) ? data : []);
+            const sorted = Array.isArray(data)
+                ? [...data].sort((a, b) => b.id - a.id)
+                : [];
+            setRequests(sorted);
         }
         catch (error) {
             console.error(error);
