@@ -143,13 +143,16 @@ function Navbar() {
         navigate("/login");
     };
 
+    const linkClass = ({ isActive }) =>
+        `nav-link text-nowrap px-lg-2 ${isActive ? "active" : ""}`;
+
     return (
         <nav className="navbar navbar-expand-lg navbar-booknest">
 
             <div className="container">
 
                 <NavLink
-                    className="navbar-brand"
+                    className="navbar-brand text-nowrap"
                     to={role === "Admin" ? "/admin/dashboard" : "/"}
                 >
                     <i className="bi bi-book-half me-2"></i>
@@ -167,95 +170,81 @@ function Navbar() {
 
                 <div className="collapse navbar-collapse" id="navbarNav">
 
-                    <ul className="navbar-nav me-auto">
+                    <ul className="navbar-nav me-auto align-items-lg-center gap-lg-1">
 
-                        {role === "Admin" && (
+                        {role === "Admin" ? (
                             <>
                                 <li className="nav-item">
-                                    <NavLink
-                                        to="/admin/dashboard"
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
+                                    <NavLink to="/admin/dashboard" className={linkClass}>
                                         <i className="bi bi-speedometer2 me-1"></i>
                                         Dashboard
                                     </NavLink>
                                 </li>
 
                                 <li className="nav-item">
-                                    <NavLink
-                                        to="/admin/borrow-requests"
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
+                                    <NavLink to="/admin/borrow-requests" className={linkClass}>
                                         <i className="bi bi-shield-lock me-1"></i>
                                         Admin Requests
                                     </NavLink>
                                 </li>
-                            </>
-                        )}
-
-                        {token && (
-                            <>
-                                {role !== "Admin" && (
-                                    <li className="nav-item">
-                                        <NavLink
-                                            to="/"
-                                            end
-                                            className={({ isActive }) =>
-                                                isActive ? "nav-link active" : "nav-link"
-                                            }
-                                        >
-                                            <i className="bi bi-house-door me-1"></i>
-                                            Home
-                                        </NavLink>
-                                    </li>
-                                )}
 
                                 <li className="nav-item">
-                                    <NavLink
-                                        to="/books"
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
+                                    <NavLink to="/borrow-history" className={linkClass}>
+                                        <i className="bi bi-clock-history me-1"></i>
+                                        Borrow History
+                                    </NavLink>
+                                </li>
+
+                                <li className="nav-item">
+                                    <NavLink to="/books" className={linkClass}>
                                         <i className="bi bi-journal-bookmark me-1"></i>
                                         Books
                                     </NavLink>
                                 </li>
 
                                 <li className="nav-item">
-                                    <NavLink
-                                        to="/borrow-requests"
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
+                                    <NavLink to="/borrow-requests" className={linkClass}>
+                                        <i className="bi bi-clipboard-check me-1"></i>
+                                        My Requests
+                                    </NavLink>
+                                </li>
+                            </>
+                        ) : token ? (
+                            <>
+                                <li className="nav-item">
+                                    <NavLink to="/" end className={linkClass}>
+                                        <i className="bi bi-house-door me-1"></i>
+                                        Home
+                                    </NavLink>
+                                </li>
+
+                                <li className="nav-item">
+                                    <NavLink to="/books" className={linkClass}>
+                                        <i className="bi bi-journal-bookmark me-1"></i>
+                                        Books
+                                    </NavLink>
+                                </li>
+
+                                <li className="nav-item">
+                                    <NavLink to="/borrow-requests" className={linkClass}>
                                         <i className="bi bi-clipboard-check me-1"></i>
                                         My Requests
                                     </NavLink>
                                 </li>
 
                                 <li className="nav-item">
-                                    <NavLink
-                                        to="/borrow-history"
-                                        className={({ isActive }) =>
-                                            isActive ? "nav-link active" : "nav-link"
-                                        }
-                                    >
+                                    <NavLink to="/borrow-history" className={linkClass}>
                                         <i className="bi bi-clock-history me-1"></i>
-                                        {role === "Admin" ? "Borrow History" : "My History"}
+                                        My History
                                     </NavLink>
                                 </li>
                             </>
-                        )}
+                        ) : null}
 
                     </ul>
 
                     {token ? (
-                        <div className="d-flex align-items-center gap-3">
+                        <div className="d-flex align-items-center gap-2 gap-xl-3 flex-nowrap">
 
                             {/* Notifications Bell */}
                             <div className="position-relative" ref={notifRef}>
@@ -335,7 +324,7 @@ function Navbar() {
 
                             <NavLink
                                 to="/profile"
-                                className="navbar-username text-decoration-none"
+                                className="navbar-username text-decoration-none text-nowrap"
                                 title="View Profile"
                             >
                                 <i className="bi bi-person-circle me-2"></i>
@@ -343,7 +332,7 @@ function Navbar() {
                             </NavLink>
 
                             <button
-                                className="btn login-btn"
+                                className="btn login-btn text-nowrap"
                                 onClick={handleLogout}
                             >
                                 <i className="bi bi-box-arrow-right me-2"></i>
@@ -354,11 +343,11 @@ function Navbar() {
                     ) : (
                         <div className="d-flex gap-2">
 
-                            <NavLink className="btn login-btn" to="/login">
+                            <NavLink className="btn login-btn text-nowrap" to="/login">
                                 Login
                             </NavLink>
 
-                            <NavLink className="btn btn-outline-light" to="/register">
+                            <NavLink className="btn btn-outline-light text-nowrap" to="/register">
                                 Register
                             </NavLink>
 
